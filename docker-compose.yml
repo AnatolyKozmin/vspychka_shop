@@ -1,0 +1,13 @@
+# Перед первым запуском: создайте backend/.env (см. backend/.env.example)
+# и при необходимости пустой файл backend/festival.db (touch backend/festival.db)
+services:
+  app:
+    build: .
+    ports:
+      - "8005:8005"
+    volumes:
+      - ./backend/festival.db:/app/backend/festival.db
+      - ./backend/uploads:/app/backend/uploads
+    env_file:
+      - backend/.env
+    restart: unless-stopped
