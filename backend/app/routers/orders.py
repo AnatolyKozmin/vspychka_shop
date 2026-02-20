@@ -32,6 +32,7 @@ async def create_order(data: OrderCreate, db: AsyncSession = Depends(get_db)):
     await db.flush()
 
     lines = []
+    items_out = []
     for it in data.items:
         result = await db.execute(select(Product).where(Product.id == it.product_id))
         product = result.scalar_one_or_none()
@@ -40,27 +41,21 @@ async def create_order(data: OrderCreate, db: AsyncSession = Depends(get_db)):
         order_item = OrderItem(order_id=order.id, product_id=product.id, quantity=it.quantity)
         db.add(order_item)
         lines.append(f"  • {product.name} x{it.quantity}")
+        items_out.append(
+            OrderItemResponse(
+                product_id=product.id,
+                product_name=product.name,
+                quantity=it.quantity,
+                price=product.price,
+            )
+        )
 
     await db.flush()
-    await db.refresh(order)
-    for oi in order.items:
-        await db.refresh(oi)
-        await db.refresh(oi.product)
 
     message = format_order_message(
         data.customer_name, data.team, data.phone, lines, data.comment
     )
     await send_order_to_telegram(message)
-
-    items_out = [
-        OrderItemResponse(
-            product_id=oi.product_id,
-            product_name=oi.product.name,
-            quantity=oi.quantity,
-            price=oi.product.price,
-        )
-        for oi in order.items
-    ]
 
     return OrderResponse(
         id=order.id,
